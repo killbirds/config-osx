@@ -61,6 +61,9 @@ vim.opt.writebackup = false
 vim.opt.undofile = true
 
 -- 파일 시스템 성능 최적화
+-- 표를 넘기는 것은 :help vim.opt의 :set+= 예시 그대로이고 실제로도 동작하지만,
+-- 0.13 런타임 주석은 value를 string으로만 적어서 lua_ls가 param-type-mismatch로 본다.
+---@diagnostic disable-next-line: param-type-mismatch
 vim.opt.wildignore:append({
   "**/.git/*",
   "**/.cache/*",
@@ -94,7 +97,10 @@ vim.lsp.log.set_level("WARN") -- LSP 로그 레벨을 WARN으로 설정 (ERROR�
 -- LSP 로그 파일이 과도하게 커지는 것을 방지 (시작 시 50MB 초과면 로테이션).
 -- truncate 대신 rename을 쓰는 이유: 실행 중인 다른 Neovim 인스턴스는 열어둔 fd로
 -- 옮겨진 파일에 계속 쓰므로 진행 중인 로그를 잃지 않는다.
-local lsp_log_path = vim.fn.stdpath("state") .. "/lsp.log"
+-- 경로는 직접 짓지 않고 LSP 로그 모듈에 묻는다. 0.13에서 stdpath("log")가
+-- stdpath("state")/logs로 옮겨 가 로그가 state/logs/lsp.log에 쌓이는데, 예전처럼
+-- state/lsp.log를 보고 있으면 아무것도 로테이션하지 못한다.
+local lsp_log_path = vim.lsp.log.get_filename()
 local log_max_bytes = 50 * 1024 * 1024
 local log_stat = vim.uv.fs_stat(lsp_log_path)
 if log_stat and log_stat.size > log_max_bytes then
@@ -118,12 +124,14 @@ vim.opt.splitkeep = "screen" -- 화면 분할 시 커서 위치 유지
 -- 유용한 자동 명령
 local augroup = vim.api.nvim_create_augroup("UserAutoCommands", { clear = true })
 
--- 0.11 최적화된 텍스트 yank 하이라이트
+-- 텍스트 yank 하이라이트.
+-- vim.hl.on_yank는 0.13에서 deprecated다(0.14에서 제거). 처음 yank할 때마다 deprecated 경고가
+-- 떴다. 같은 일을 하는 vim.hl.hl_op를 쓴다.
 vim.api.nvim_create_autocmd("TextYankPost", {
   group = augroup,
   pattern = "*",
   callback = function()
-    vim.hl.on_yank({ timeout = 200 })
+    vim.hl.hl_op({ timeout = 200 })
   end,
 })
 
@@ -212,6 +220,12 @@ vim.opt.expandtab = true
 -- disable netrw at the very start of your init.lua (strongly advised)
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
+-- 0.13의 내장 디렉토리 목록(plugin/dir.lua)도 끈다. 디렉토리는 nvim-tree가 맡는다.
+-- 켜 두면 `nvim <디렉토리>`로 띄울 때 dir가 그 버퍼를 readonly 목록으로 그린 뒤
+-- nvim-tree가 같은 버퍼를 차지하면서 "W10: Warning: Changing a readonly file" 오류가
+-- 났다(실측). 끄면 0.12 때처럼 nvim-tree만 뜬다. nvim-tree를 아직 불러오기 전에
+-- `:e 디렉토리`로 들어가는 경우는 plugins/explorer.lua의 BufEnter가 nvim-tree를 부른다.
+vim.g.loaded_nvim_dir_plugin = 1
 
 -- set termguicolors to enable highlight groups
 vim.opt.termguicolors = true

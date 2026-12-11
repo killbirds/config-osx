@@ -49,6 +49,28 @@ return {
           end)
         end,
       })
+
+      -- 시작한 뒤 nvim-tree가 아직 안 올라온 상태에서 디렉토리에 들어가면(`:e 디렉토리`,
+      -- 디렉토리 경로 위 gf) 맡을 것이 없어 빈 버퍼가 된다. netrw와 0.13 plugin/dir.lua를
+      -- 꺼 두었기 때문이다(lua/init.lua). 그때 nvim-tree를 불러 같은 버퍼에 BufEnter를 다시
+      -- 보내, 이미 올라와 있을 때와 같이 nvim-tree의 hijack_directories가 맡게 한다.
+      -- 시작 인자로 준 디렉토리는 위 VimEnter가 맡으므로 VimEnter 전에는 건드리지 않는다.
+      vim.api.nvim_create_autocmd("BufEnter", {
+        group = group,
+        nested = true,
+        callback = function(data)
+          -- true를 돌려주면 이 autocmd는 지워진다: nvim-tree가 올라온 뒤로는 그쪽이 맡는다.
+          if package.loaded["nvim-tree"] then
+            return true
+          end
+          if vim.v.vim_did_enter == 0 or vim.fn.isdirectory(vim.api.nvim_buf_get_name(data.buf)) == 0 then
+            return
+          end
+          require("lazy").load({ plugins = { "nvim-tree.lua" } })
+          vim.api.nvim_exec_autocmds("BufEnter", { group = "NvimTree", buf = data.buf })
+          return true
+        end,
+      })
     end,
     config = function()
       require("config.nvim-tree")

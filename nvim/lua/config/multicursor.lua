@@ -114,12 +114,15 @@ function M.setup()
     layer({ "n", "x" }, "<leader>mx", mc.deleteCursor, d("주 커서 삭제"))
 
     -- <Esc>: 비활성 상태면 되살리고, 아니면 커서를 정리한다.
-    -- keys.lua의 전역 <Esc>(:noh)는 커서가 있는 동안만 가려진다.
+    -- keys.lua의 전역 <Esc>(:noh + 내장 멀티커서 정리)는 커서가 있는 동안만 가려진다.
+    -- 그래서 정리할 때 0.13 내장 멀티커서(Q 등)도 같이 지운다. 안 지우면 플러그인 커서를
+    -- 쓰는 중에 누른 Q 커서가 남아 다음 편집을 받았다(실측, gQ로 되살릴 수 있다).
     layer("n", "<Esc>", function()
       if not mc.cursorsEnabled() then
         mc.enableCursors()
       else
         mc.clearCursors()
+        vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace("nvim.multicursor"), 0, -1)
       end
     end, d("커서 정리 / 재활성"))
   end)

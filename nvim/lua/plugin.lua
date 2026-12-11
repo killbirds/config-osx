@@ -73,10 +73,14 @@ require("lazy").setup({
         "netrwPlugin",
         "tarPlugin",
         "tutor",
-        "zipPlugin",
-        -- 0.12의 $VIMRUNTIME/plugin에 실제로 있는 이름만 둔다. 예전 목록의
+        -- 0.13에서 zipPlugin.vim이 zip.lua(dir 위에 만든 읽기 전용 zip 탐색기)로 바뀌었다.
+        -- 옛 이름 "zipPlugin"은 더 이상 아무것도 끄지 않는다.
+        "zip",
+        -- 0.13의 $VIMRUNTIME/plugin에 실제로 있는 이름만 둔다. 예전 목록의
         -- 2html_plugin, tohtml, getscript, logipat, rrhelper, spellfile_plugin, vimball은
         -- 더 이상 존재하지 않아 아무것도 끄지 않았다.
+        -- 0.13에 새로 생긴 autoread(파일 감시)와 dir(디렉토리 목록)는 여기서 끄지 않고 각자
+        -- 사정을 적은 곳에서 로드 가드로 끈다: config/autoread.lua, lua/init.lua.
       },
     },
   },

@@ -98,7 +98,9 @@ vim.api.nvim_create_autocmd("VimResized", {
         and vim.api.nvim_win_get_config(win).relative == ""
         and vim.api.nvim_win_get_width(win) > limit
       then
-        vim.api.nvim_win_set_width(win, limit)
+        -- nvim_win_set_width는 0.13에서 deprecated다. -1은 높이를 그대로 둔다는 뜻이고,
+        -- 기본 anchor(left)라 오른쪽 경계가 움직여 옆 창이 늘어난다(set_width와 같다).
+        vim.api.nvim_win_resize(win, limit, -1)
       end
     end
   end,

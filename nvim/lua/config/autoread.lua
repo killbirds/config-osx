@@ -19,6 +19,12 @@
 --     1번에서도 다시 나오지 않는다(실측). 지워진 것을 모른 채 저장해 파일을 되살리게 된다.
 --   - 노멀 모드가 아닐 때: 입력·선택·명령줄 도중에 버퍼 내용이 바뀌면 안 된다.
 -- 드는 일은 버퍼마다 stat 한 번이다.
+--
+-- 0.13의 내장 파일 감시(plugin/autoread.lua → nvim.autoread)는 끈다. 'autoread'인 버퍼마다
+-- 감시를 걸고, 파일이 바뀌면 위 조건을 보지 않고 곧바로 :checktime을 한다. 그래서 수정한
+-- 버퍼의 파일을 옆 pane의 에이전트가 고치면 그 순간 W12 확인 창이 떴다(실측: 노멀 모드에서
+-- 편집 후 밖에서 파일에 한 줄 덧붙이자 "[O]K, (L)oad File" 창, 모드 r?). 타이핑 중이었다면
+-- 다음 글자가 그 답이 된다. 2번의 1초 주기 확인이 같은 일을 안전한 경우에만 한다.
 
 local M = {}
 
@@ -70,6 +76,10 @@ local function check_visible()
 end
 
 function M.setup()
+  -- 내장 감시를 끈다(이유는 머리말). plugin/autoread.lua의 로드 가드라서 런타임 플러그인이
+  -- 읽히기 전, 즉 init 도중에 둬야 한다. lua/init.lua가 이 setup을 그때 부른다.
+  vim.g.loaded_autoread = 1
+
   local group = vim.api.nvim_create_augroup("ExternalChanges", { clear = true })
   vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter" }, { group = group, callback = check_all })
   vim.api.nvim_create_autocmd("BufReadPost", {

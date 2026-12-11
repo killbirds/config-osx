@@ -4,7 +4,20 @@
 vim.keymap.set("i", "jj", "<Esc>", { noremap = true, desc = "Exit insert mode with jj" })
 
 -- ESC로 하이라이트 끄기 (init.lua에서 이동됨)
-vim.keymap.set("n", "<Esc>", ":noh<CR>", { noremap = true, silent = true, desc = "Clear search highlight" })
+-- 0.13 내장 멀티커서(Q, v_Q, zq로 놓는 커서)도 함께 지운다. 내장 해제 키는 <C-L>인데
+-- init.lua에서 <C-l>을 창 이동으로 덮어 쓸 수 없고, 남은 커서는 다음 편집을 모든 위치에
+-- 적용한다(실측: Qj 뒤 <Esc>, x가 두 줄을 지웠다). 지운 커서는 gQ로 되살린다.
+-- 지우는 식은 내장 <C-L> 기본 매핑(lua/vim/_core/defaults.lua)과 같다.
+-- <Cmd>가 아니라 명령줄(:)로 실행하는 것은 일부러다: 그래야 CmdlineLeave가 나서
+-- config/input-source.lua가 노멀 모드 <Esc>에도 입력기를 영문으로 돌린다(<Cmd>로 바꾸면 끊긴다, 실측).
+-- <C-u>는 개수를 지운다(5<Esc>가 :.,.+4noh가 되어 E481이 나던 것).
+-- multicursor.nvim 커서가 있는 동안은 config/multicursor.lua의 layer <Esc>가 이 매핑을 가린다.
+vim.keymap.set(
+  "n",
+  "<Esc>",
+  ":<C-u>nohlsearch<Bar>call nvim_buf_clear_namespace(0, nvim_create_namespace('nvim.multicursor'), 0, -1)<CR>",
+  { noremap = true, silent = true, desc = "Clear search highlight and built-in multicursors" }
+)
 
 -- 검색 하이라이트 제거 (추가 옵션)
 vim.keymap.set("n", "<Leader><Space>", ":nohlsearch<CR>", { noremap = true, desc = "Clear search highlight" })
@@ -159,7 +172,8 @@ end
 -- 내장 명령은 덮어쓸 수 없으므로 명령줄에서 <CR>을 누르는 순간 줄 전체를 보고 바꾼다.
 -- 줄이 정확히 q / wq / x(뒤에 !만 허용)일 때만 바꾸고, 나머지는 손대지 않는다:
 --   `:q | echo 1`, `:wq 다른이름`, `:w | q`, `:2q`, `:'<,'>x`, `/q` 검색, input() 프롬프트,
---   Ex 모드(gQ).
+--   Ex 모드(:exmode, 1q:). 0.13부터 Ex 모드는 명령줄이 아니라 cmdwin 버퍼라 이 키를 거치지 않고,
+--   gQ는 Ex 모드가 아니라 멀티커서 복원이다.
 -- 명령줄 약어(cabbrev)로 하면 안 된다. 약어는 단어 뒤에 공백이나 !를 치는 순간 바뀌어서
 -- `:q | …`와 `:wq 파일`이 인자를 받지 않는 Smart* 명령으로 넘어가 E488로 실패했다(실측).
 -- noremap 매핑·`:normal!`·vim.cmd("q")가 실행하는 q는 이 키를 거치지 않으므로 내장 동작이다.
@@ -191,6 +205,7 @@ end
 -- <C-Down>/<C-Up>: 아래/위 줄에 커서 추가 (<C-j>/<C-k>는 창 이동이라 피함)
 -- <C-a>(visual): 모든 일치에 커서 추가, <leader>m*: 나머지
 -- 자세한 설정은 config/multicursor.lua 참조
+-- 0.13 내장 멀티커서(Q, zq, ]C, gQ)는 이 플러그인과 따로 돈다. 지우는 키는 위의 <Esc>.
 
 -- 오타 방지 명령어
 vim.api.nvim_create_user_command("W", "w", {})

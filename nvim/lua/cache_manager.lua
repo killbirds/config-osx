@@ -113,7 +113,10 @@ function M.setup_fs_optimizations()
   -- 기존 wildignore 패턴에 추가 (중복 방지)
   if #ignore_dirs > 0 then
     local existing_patterns = {}
-    for _, pattern in ipairs(vim.opt.wildignore:get()) do
+    -- wildignore는 목록 옵션이라 get()이 string[]를 돌려준다. 0.13 주석은 모든 옵션 타입의
+    -- 합집합을 적어 두어서 lua_ls가 ipairs 인자를 문제 삼는다.
+    local current = vim.opt.wildignore:get() --[[@as string[] ]]
+    for _, pattern in ipairs(current) do
       existing_patterns[pattern] = true
     end
 
