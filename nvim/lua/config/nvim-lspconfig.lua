@@ -227,30 +227,9 @@ local function setup_lsp_servers()
   for server, config in pairs(servers) do
     local merged_config = vim.tbl_deep_extend("force", default_opts, config)
 
-    merged_config.on_exit = function(code, signal, client_id)
-      -- on_exit는 fast event context에서 호출될 수 있으므로 API 호출을 예약한다.
-      vim.schedule(function()
-        -- Neovim이 끝나는 중이면 알리지 않는다. 서버가 아직 초기화 중일 때 끝내면(`nvim a.lua +qa`,
-        -- 열자마자 :q) Neovim이 서버를 SIGTERM으로 멈추고, 그 종료가 signal 15로 여기 와서
-        -- "비정상 종료" 오류가 찍혔다(실측). 우리가 멈춘 것이라 오류가 아니다.
-        if vim.v.exiting ~= vim.NIL then
-          return
-        end
-        local client = vim.lsp.get_client_by_id(client_id)
-        local server_name = client and client.name or "알 수 없음"
-
-        -- signal 15(SIGTERM)는 멈추라고 해서 멈춘 것이다. 편집 중에도 초기화 중인 서버를
-        -- 멈추거나(:LspRestart, :LspCleanup) 강제로 멈추면 Client:stop()이 SIGTERM을 보낸다.
-        -- 0.13 런타임도 같은 규칙으로 거른다(lua/vim/lsp/client.lua의 "stopped server" 경고).
-        if code ~= 0 or (signal ~= 0 and signal ~= 15) then
-          vim.notify(
-            string.format("LSP 서버 '%s' 비정상 종료 (code: %d, signal: %d)", server_name, code, signal),
-            vim.log.levels.ERROR,
-            { title = "LSP 오류" }
-          )
-        end
-      end)
-    end
+    -- 서버가 죽었을 때의 알림은 따로 달지 않는다. 0.13 런타임이 요청한 중지가 아닌 종료만
+    -- 로그 경로와 함께 WARN으로 알린다(lua/vim/lsp/client.lua, "Client ... quit with exit code").
+    -- 예전 on_exit 알림은 그 경고와 겹쳐 두 번 떴고, 우리가 멈춘 종료도 오류로 알렸다.
 
     -- 서버 시작 시도
     local ok, err = pcall(function()

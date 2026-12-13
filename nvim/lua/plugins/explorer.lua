@@ -39,14 +39,34 @@ return {
       vim.api.nvim_create_autocmd("VimEnter", {
         group = group,
         callback = function(data)
-          if data.file == "" or vim.fn.isdirectory(data.file) == 0 then
+          if data.file ~= "" and vim.fn.isdirectory(data.file) == 1 then
+            vim.cmd.cd(data.file)
+            vim.schedule(function()
+              vim.cmd("NvimTreeOpen")
+            end)
             return
           end
 
-          vim.cmd.cd(data.file)
-          vim.schedule(function()
-            vim.cmd("NvimTreeOpen")
-          end)
+          -- `nvim -O a.txt 디렉토리`처럼 디렉토리를 현재 창이 아닌 창에 열면, 그 창은 포커스를
+          -- 받기 전까지 빈 버퍼로 보였다(실측). nvim-tree는 현재 창의 버퍼만 차지하므로
+          -- 그 창에 한 번 들어갔다 나온다. 들어갈 때의 BufEnter를 아래 autocmd가 받아 nvim-tree를
+          -- 부른다. 이 콜백 안(nested 아님)에서는 BufEnter가 나지 않아 schedule로 미룬다.
+          local cur = vim.api.nvim_get_current_win()
+          for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+            local name = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win))
+            if win ~= cur and name ~= "" and vim.fn.isdirectory(name) == 1 then
+              vim.schedule(function()
+                if not vim.api.nvim_win_is_valid(win) then
+                  return
+                end
+                vim.api.nvim_set_current_win(win)
+                if vim.api.nvim_win_is_valid(cur) then
+                  vim.api.nvim_set_current_win(cur)
+                end
+              end)
+              return -- nvim-tree는 탭마다 트리 하나다. 디렉토리 창이 더 있으면 포커스 때 맡는다.
+            end
+          end
         end,
       })
 
