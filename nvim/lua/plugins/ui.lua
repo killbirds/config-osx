@@ -13,11 +13,22 @@ return {
     end,
   },
   {
-    "akinsho/bufferline.nvim",
-    dependencies = "nvim-tree/nvim-web-devicons",
-    event = "VeryLazy",
+    "serhez/bento.nvim",
+    lazy = true,
+    init = function()
+      -- :file과 첫 :write도 감지한다. FFF 같은 임시 버퍼의 이름 변경은 건너뛴다.
+      vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "BufFilePost", "BufWritePost" }, {
+        callback = function(ev)
+          local bo = vim.bo[ev.buf]
+          if bo.buflisted and bo.buftype == "" and vim.api.nvim_buf_get_name(ev.buf) ~= "" then
+            require("lazy").load({ plugins = { "bento.nvim" } })
+            return true
+          end
+        end,
+      })
+    end,
     config = function()
-      require("config.bufferline")
+      require("config.bento")
     end,
   },
   {

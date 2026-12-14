@@ -1,5 +1,29 @@
 return {
-  -- Git
+  {
+    "CoreyKaylor/diffbandit.nvim",
+    cmd = {
+      "DiffBandit",
+      "DiffBanditBuffers",
+      "DiffBanditFromDiff",
+      "DiffBanditOrig",
+      "DiffBanditGit",
+      "DiffBanditGitCurrent",
+      "DiffBanditGitMenu",
+      "DiffBanditGitLog",
+      "DiffBanditGitCommit",
+      "DiffBanditGitCompare",
+      "DiffBanditGitCheckout",
+      "DiffBanditCommitPanel",
+      "DiffBanditFolderDiff",
+      "DiffBanditMerge",
+      "DiffBanditLaunch",
+    },
+    keys = {
+      { "<leader>gd", "<cmd>DiffBanditGit --all<cr>", desc = "Review all Git changes" },
+      { "<leader>gf", "<cmd>DiffBanditGitCurrent --all<cr>", desc = "Review current file" },
+      { "<leader>gs", "<cmd>DiffBanditGit --staged<cr>", desc = "Review staged changes" },
+    },
+  },
   -- fugitive는 트리거가 없으면 startup에 로드된다. 명령으로만 쓰므로 cmd로 미룬다.
   {
     "tpope/vim-fugitive",

@@ -39,7 +39,7 @@ return {
     event = "InsertEnter",
     opts = {
       check_ts = true, -- treesitter 통합
-      disable_filetype = { "fzf" },
+      disable_filetype = { "fzf", "fff_input" },
       fast_wrap = {
         map = "<M-e>",
         chars = { "{", "[", "(", '"', "'" },
@@ -67,6 +67,9 @@ return {
         filetypes_denylist = {
           "NvimTree",
           "fzf",
+          "fff_input",
+          "fff_list",
+          "fff_preview",
           "lazy",
           "mason",
           "help",

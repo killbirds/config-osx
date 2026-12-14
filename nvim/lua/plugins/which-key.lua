@@ -8,6 +8,7 @@ return {
       { "<leader>b", group = "buffer" },
       { "<leader>d", group = "diagnostics" },
       { "<leader>f", group = "find / format" },
+      { "<leader>g", group = "git review" },
       { "<leader>h", group = "git hunk" },
       { "<leader>L", group = "LSP" },
       { "<leader>m", group = "multicursor" },

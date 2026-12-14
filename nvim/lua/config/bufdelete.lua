@@ -12,6 +12,9 @@ local protected_filetypes = {
   "qf", -- Quickfix 목록
   "prompt", -- 프롬프트 입력
   "fzf", -- fzf-lua picker (buftype은 terminal이지만 filetype으로도 잡힌다)
+  "fff_input",
+  "fff_list",
+  "fff_preview",
   "fzflua_backdrop", -- fzf-lua 배경 창
   "lazy", -- Lazy 플러그인 관리자
   "lspinfo", -- LSP 정보 창
@@ -40,6 +43,15 @@ local protected_buftypes = {
 local function remove(method, buf, force, before_delete)
   if buf == 0 then
     buf = vim.api.nvim_get_current_buf()
+  end
+  -- DiffBandit 비교 화면은 원본 파일 버퍼를 빌려 쓴다. 지우면 비교 창이 빈 버퍼로 남고 q도 사라진다(실측).
+  local diffbandit = package.loaded["diffbandit"]
+  if diffbandit and diffbandit.owns_buffer(buf) then
+    vim.notify(
+      "DiffBandit 비교 화면이 쓰는 버퍼입니다. q로 비교를 닫은 뒤 지우세요.",
+      vim.log.levels.WARN
+    )
+    return
   end
   if not force and vim.bo[buf].modified then
     local name = vim.api.nvim_buf_get_name(buf)
@@ -96,7 +108,7 @@ local function is_file_window(win)
   return vim.bo[vim.api.nvim_win_get_buf(win)].buftype == ""
 end
 
--- bufferline에 탭으로 보이는 파일 버퍼인가.
+-- 탭 바에 표시할 파일 버퍼인가.
 -- buflisted만 보면 안 된다. quickfix 버퍼도 listed라서(실측) "넘어갈 다른 버퍼"로 세면
 -- 파일 하나 + quickfix 창인 배치에서 파일 버퍼를 지우고 그 창에 quickfix를 띄운다.
 local function is_file_buffer(buf)
@@ -171,7 +183,7 @@ local companion_filetypes = {
 
 -- 현재 버퍼가 마지막 파일 버퍼이고 이 창 옆에 곁창(nvim-tree, undo 트리)만 있으면 그 창들을
 -- 돌려준다. 내장 :q는 이때 파일 창만 닫고 트리를 남긴다. 그러면 트리가 화면 전체를 차지하고,
--- 버퍼는 목록에 남아 있어서 bufferline이 "File Explorer" 자리에 그 버퍼의 탭을 그린다.
+-- 버퍼는 목록에 남아 있어서 탭 바에 빈 탭이 남는다.
 -- help·quickfix·터미널 창이 함께 남는 경우는 건드리지 않는다(그 창을 계속 볼 수 있다).
 --
 -- "마지막 파일 버퍼"는 여기서 직접 확인한다. 버퍼를 지우는 갈래로 가지 않았다는 것만으로는
@@ -237,8 +249,8 @@ end
 -- :q / :wq / :x 대신 불린다(keys.lua가 명령줄의 <CR>에서 연결한다).
 --
 -- 내장 :q는 버퍼가 아니라 **창**을 닫는다. 트리 옆에 파일 창이 하나뿐인 평소 배치에서는
--- 그 창이 통째로 사라져 트리만 남고, bufferline에 다른 버퍼가 떠 있어도 볼 창이 없다.
--- bufferline의 탭을 닫는다는 감각과 맞추려고, 그 배치에서는 현재 버퍼만 지우고 창에는
+-- 그 창이 통째로 사라져 트리만 남고, 탭 바에 다른 버퍼가 떠 있어도 볼 창이 없다.
+-- 탭 바의 항목을 닫는다는 감각과 맞추려고, 그 배치에서는 현재 버퍼만 지우고 창에는
 -- 다른 파일 버퍼를 보여 준다. 마지막 버퍼라서 닫고 나면 트리만 남을 때는 nvim을 끝낸다.
 -- 그 밖에는 전부 내장 :quit 그대로다:
 --   파일 창이 또 있을 때(그 분할을 닫는다), diff를 보는 중이거나 미리보기 창일 때,
@@ -281,7 +293,7 @@ function M.smart_quit(opts)
   try_cmd({ cmd = "quit", bang = bang })
 end
 
--- bufdelete.nvim이 주던 :Bdelete / :Bwipeout을 이어서 제공한다(bufferline, <Leader>bd가 쓴다).
+-- bufdelete.nvim이 주던 :Bdelete / :Bwipeout을 이어서 제공한다(Bento, <Leader>bd가 쓴다).
 -- 창 배치를 유지한 채 버퍼만 지운다. 인자는 버퍼 번호나 이름 하나, 없으면 현재 버퍼.
 -- !를 붙이면 묻지 않고 변경을 버린다.
 function M.setup()

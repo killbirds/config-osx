@@ -110,21 +110,47 @@ return {
     end,
   },
 
-  -- Fuzzy finder
+  -- 첫 검색까지 Rust 인덱스 초기화를 미룬다.
+  {
+    "dmtrKovalenko/fff",
+    version = "v0.11.0",
+    build = "cargo +stable build --release --locked -p fff-nvim",
+    cmd = { "FFFFind", "FFFResume", "FFFScan", "FFFRefreshGit", "FFFClearCache", "FFFHealth", "FFFDebug", "FFFOpenLog" },
+    keys = {
+      { "<C-p>", "<cmd>FFFFind<cr>", desc = "Find files (FFF)" },
+      { "<leader>ff", "<cmd>FFFFind<cr>", desc = "Find files (FFF)" },
+      {
+        "<leader>fg",
+        function()
+          require("fff").live_grep()
+        end,
+        desc = "Live grep (FFF)",
+      },
+      { "<leader>fT", "<cmd>FFFResume<cr>", desc = "Resume FFF" },
+    },
+    opts = {
+      lazy_sync = true,
+      keymaps = {
+        move_up = { "<Up>", "<C-p>", "<C-k>" },
+        move_down = { "<Down>", "<C-n>", "<C-j>" },
+      },
+    },
+  },
+
+  -- fzf-lua는 Trouble 연동과 Git, LSP, 키맵 등 나머지 검색을 담당한다.
   {
     "ibhagwan/fzf-lua",
     cmd = "FzfLua",
     keys = {
-      { "<C-p>", "<cmd>FzfLua files<cr>", desc = "Find files" },
-      { "<leader>ff", "<cmd>FzfLua files<cr>", desc = "Find files" },
-      { "<leader>fg", "<cmd>FzfLua live_grep<cr>", desc = "Live grep" },
+      { "<leader>fF", "<cmd>FzfLua files<cr>", desc = "Find files (fzf-lua)" },
+      { "<leader>fG", "<cmd>FzfLua live_grep<cr>", desc = "Live grep (fzf-lua)" },
       { "<leader>fb", "<cmd>FzfLua buffers<cr>", desc = "Find buffers" },
       { "<leader>fk", "<cmd>FzfLua keymaps<cr>", desc = "Find keymaps" },
       { "<leader>fj", "<cmd>FzfLua jumps<cr>", desc = "Jump list" },
       { "<leader>fc", "<cmd>FzfLua git_bcommits<cr>", desc = "Git commits for current file" },
       { "<leader>fh", "<cmd>FzfLua helptags<cr>", desc = "Help tags" },
       { ",ag", "<cmd>FzfLua live_grep<cr>", desc = "Live grep" },
-      { "<leader>fr", "<cmd>FzfLua resume<cr>", desc = "Resume last picker" },
+      { "<leader>fr", "<cmd>FzfLua resume<cr>", desc = "Resume fzf-lua" },
       { "<leader>fP", "<cmd>FzfLua builtin<cr>", desc = "FzfLua pickers" },
       -- 바뀐 파일 목록(diff 미리보기). 에이전트가 고친 파일을 훑을 때 쓴다.
       { "<leader>fs", "<cmd>FzfLua git_status<cr>", desc = "Git status (changed files)" },

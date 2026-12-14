@@ -96,6 +96,10 @@ brew install neovim
 brew install ag  # The Silver Searcher
 brew install ripgrep  # rg
 
+# Rust 툴체인 — Neovim의 FFF 플러그인이 설치될 때 `cargo +stable`로 빌드한다
+brew install rustup
+rustup default stable
+
 # 셸 도구 — zsh/.zshrc가 이들을 참조한다. 없으면 조용히 기능만 빠진다
 brew install zoxide   # 디렉토리 점프 (z, zi, j). 없으면 세 명령 전부 사라짐
 brew install fzf      # ^R 히스토리 퍼지 검색, ^T 파일 선택, alt+c cd, zoxide의 zi
@@ -393,9 +397,9 @@ zsh -dfic 'zmodload zsh/zprof; source ~/.zshrc; zprof' | head -12
 | 개발 도구 설치 | mason.nvim, mason-lspconfig.nvim, mason-tool-installer.nvim | 지정한 언어 서버는 자동 설치하고 린터와 포매터는 수동 설치합니다. |
 | 구문 분석과 선택 | nvim-treesitter, nvim-treesitter-textobjects | 구문 강조와 함수, 클래스 등 코드 단위 선택에 사용합니다. |
 | 포맷과 진단 | conform.nvim, nvim-lint, trouble.nvim | 포맷과 린트를 분리하고 진단과 참조 결과는 목록으로 봅니다. |
-| 파일과 검색 | nvim-tree.lua, fzf-lua | 디렉터리는 트리로 열고 파일, 본문, 키맵, Git 이력은 검색으로 찾습니다. |
-| Git | gitsigns.nvim, vim-fugitive | 변경 단위 편집은 Gitsigns, 저장소 명령은 `:Git`을 사용합니다. |
-| 버퍼와 상태 표시 | bufferline.nvim, mini.bufremove, lualine.nvim | 창 배치를 유지하며 버퍼를 닫고 파일과 진단 상태를 표시합니다. |
+| 파일과 검색 | nvim-tree.lua, fff, fzf-lua | 디렉터리는 트리로 열고 파일과 본문은 FFF로, 키맵과 Git 이력은 fzf-lua로 검색합니다. |
+| Git | gitsigns.nvim, diffbandit.nvim, vim-fugitive | 변경 단위 편집은 Gitsigns, 나란히 비교하기는 DiffBandit, 저장소 명령은 `:Git`을 사용합니다. |
+| 버퍼와 상태 표시 | bento.nvim, mini.bufremove, lualine.nvim | 창 배치를 유지하며 버퍼를 닫고 파일과 진단 상태를 표시합니다. |
 | 화면과 키 안내 | catppuccin, nvim-web-devicons, indent-blankline.nvim, which-key.nvim | 테마, 아이콘, 들여쓰기 표시, 단축키 안내를 담당합니다. |
 
 ### 핵심 기능 활용
@@ -529,8 +533,25 @@ export NVIM_PROFILE=1
 | `<Space>sd]` | `[hello]`에서 대괄호를 지웁니다. |
 | 영역 선택 후 `<Space>sa"` | 선택한 텍스트에 큰따옴표를 씌웁니다. |
 
+### Bento 버퍼 전환
+
+상단 탭 바에서 파일 이름 옆에 붙은 글자가 선택 키입니다(버퍼가 아주 많으면 두 글자). 파일 편집 창에서 `<Space>bb`를 누른 뒤 해당 글자를 입력하면 이동합니다.
+창이나 버퍼를 옮기면 선택 모드가 해제됩니다. nvim-tree에서는 `D`가 파일을 휴지통으로 보내는 키이므로 버퍼 선택은 편집 창에서 시작하세요.
+선택 모드에서는 `←`와 `→`로 페이지를 바꾸고 `Esc`로 나갑니다. `D` 다음에 글자를 입력하면 기존 `:Bdelete`로 닫습니다.
+`L` 다음에 글자를 입력하면 잠금을 전환하고, `Esc`로 나가거나 `Enter`로 열기 모드로 돌아갈 때까지 잠금 모드에 머뭅니다.
+Bento의 자동 삭제를 꺼 두어서 잠금은 표시만 바꾸며 `D`로 닫는 것도 막지 않습니다.
+`D`·`L`·`K`는 라벨로 쓰지 않습니다(`K`는 LSP hover).
+
+탭 바는 최근 접근순이며 `<Space>bn`과 `<Space>bp`는 Neovim의 버퍼 번호 순서를 따릅니다.
+수정한 파일은 색으로 구분하고 진단 수는 하단 lualine에서 봅니다. 탭 바는 마우스로 누를 수 없습니다.
+
 ### 검색과 Git 변경 검토
 
+- `Ctrl-P` 또는 `<Space>ff`로 FFF 파일 검색을 열고 `<Space>fg`로 본문을 검색합니다. 본문 검색에서 `Shift-Tab`으로 일반 문자열, 정규식, 퍼지 검색을 전환합니다.
+- `<Space>fT`로 마지막 FFF 검색을 다시 엽니다. `Ctrl-J/K`로 결과를 이동하고 `Ctrl-Q`로 quickfix에 보냅니다.
+- fzf-lua는 `<Space>fF`로 파일을, `<Space>fG` 또는 `,ag`로 본문을 검색합니다. `<Space>fr`로 재개하고 `Ctrl-T`로 Trouble에 보냅니다.
+- FFF는 설치 시 rustup의 stable 툴체인으로 빌드합니다. 문제가 있으면 `:FFFHealth`로 확인하고 `:Lazy build fff`로 다시 빌드합니다.
+- `<Space>gd`는 전체 변경, `<Space>gf`는 현재 파일 변경, `<Space>gs`는 스테이징한 변경을 DiffBandit에서 비교합니다. `q`로 닫습니다.
 - `<Space>fk`로 키맵을 찾고 `<Space>fj`로 이전 점프 위치를 찾습니다.
 - `<Space>fc`로 현재 파일의 커밋 이력을 보고 `<Space>fs`로 변경된 파일을 찾습니다.
 - `[c`와 `]c`로 변경 사이를 이동합니다. `<Space>td`는 현재 변경을 본문에서, `<Space>hp`는 팝업에서 보여줍니다.
