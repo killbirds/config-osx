@@ -1,34 +1,3 @@
--- multicursor.nvim 설정 (vim-visual-multi 대체)
---
--- 이전 이유:
---   VM은 upstream이 2024-09-01에서 멈췄다(우리 핀 = upstream master HEAD).
---   그리고 VM은 자체 모드/매핑 체계를 만드는 구조라 진입점이 17개로 흩어져 있어
---   lazy 트리거로 다루기 어려웠다(실제로 keys 트리거로 바꿨다가 11개가 죽었다).
---   multicursor.nvim은 Neovim API 기반이고 진입점을 우리가 전부 명시한다.
---
--- 키 매핑은 기존 VM_maps의 손버릇을 그대로 옮긴다:
---   <C-n>      Find Under          -> matchAddCursor(1)      (주 진입점)
---   <C-Down>   Select Cursor Down  -> lineAddCursor(1)
---   <C-Up>     Select Cursor Up    -> lineAddCursor(-1)
---   <C-a>(x)   Visual All          -> matchAllAddCursors()
---   <C-LeftMouse> 계열              -> handleMouse* (VM_mouse_mappings = 1 대응)
---
--- VM에서 기본 리더(\\)에 있던 것은 <leader>m 네임스페이스로 옮긴다:
---   \\A  Select All        -> <leader>ma
---   \\\  Add Cursor At Pos -> <leader>mp
---
--- 주의: <C-a>/<C-x>는 숫자 증감이라 normal 모드에서 덮지 않는다(VM 설정의 경고와 동일).
---
--- 보존하지 않은 VM 키와 그 이유:
---   <C-h>/<C-l> Move Left/Right    -> 불필요. multicursor는 일반 모션이 전 커서에
---                                     적용된다(실측: llllX가 3줄 모두에 적용).
---   u / <C-r>   Undo/Redo          -> 불필요. 내장 undo가 멀티커서 편집을 한 단위로
---                                     되돌린다(실측: cwZZZ 후 u 한 번에 3줄 복원).
---   <S-Left>/<S-Right> Extend      -> 매핑하지 않고 비워 둔다(아래 layer 주석 참고).
---   <C-f>/<C-d> Visual Find/Add    -> visual <C-n>(matchAddCursor)과 <leader>mp가
---                                     역할을 대체한다.
---   Find Subword Under             -> 대응 없음. matchAddCursor는 단어 경계를 쓴다.
-
 local M = {}
 
 function M.setup()
@@ -40,8 +9,6 @@ function M.setup()
     return { desc = "Multicursor: " .. desc }
   end
 
-  -- 주 진입점 (VM Find Under)
-  --
   -- 주의: 여기서 viw로 단어를 먼저 선택하면 안 된다.
   -- matchAddCursor는 선택이 있으면 regex를 `\C\V<선택문자열>`(단어 경계 없음)로,
   -- 없으면 `\v<\C\V단어\v>`(단어 경계)로 만든다

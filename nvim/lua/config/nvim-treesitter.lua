@@ -133,7 +133,3 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.wo.concealcursor = "nc"
   end,
 })
-
--- 참고: nvim-treesitter-context 설정이 있었지만 플러그인이 설치되어 있지 않아
--- 동작한 적이 없어 제거함. 필요하면 plugins/editor.lua에
--- "nvim-treesitter/nvim-treesitter-context"를 추가하고 여기서 setup할 것.

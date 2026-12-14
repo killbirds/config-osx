@@ -8,19 +8,8 @@ return {
     -- (사내망에서 release 다운로드가 막혀도 동작하고, 결과가 결정적이다)
     build = "cargo build --release",
     dependencies = { "rafamadriz/friendly-snippets" },
-    -- 지연 로딩 주의사항:
-    -- blink의 plugin/blink-cmp.lua가 vim.lsp.config("*", { capabilities = ... })를
-    -- 자동 등록한다. 이게 LSP 클라이언트가 뜨기 전에 실행되지 않으면 서버가
-    -- snippetSupport / resolveSupport / labelDetails를 모르는 상태로 initialize된다.
-    --
-    -- 그래서 InsertEnter만으로는 늦다. 대신 config/lsp-capabilities.lua가
-    -- require("blink.cmp")를 호출하고, 그 파일은 nvim-lspconfig(event = BufReadPre)가
-    -- 로드한다. lazy.nvim의 require 훅이 이때 blink을 끌어올리므로 클라이언트 시작 전에
-    -- capabilities 등록이 끝난다.
-    --
-    -- 이 방식이 lazy = false보다 나은 점: 파일 인자 없이 nvim만 띄우는 경우
-    -- blink을 로드하지 않아 startup이 이전 그대로다.
-    -- (12회 측정 median: 이 방식 24.4ms / lazy = false 36ms / 이전 nvim-cmp 26ms)
+    -- 파일을 열면 config/lsp-capabilities.lua가 클라이언트 시작 전에 blink을 불러온다.
+    -- 빈 화면에서는 실제 입력을 시작할 때까지 로드를 미룬다.
     event = { "InsertEnter", "CmdlineEnter" },
     opts = function()
       return require("config.blink-cmp")
@@ -61,8 +50,6 @@ return {
   },
   {
     "scalameta/nvim-metals",
-    -- plenary 의존은 제거함: nvim-metals 소스에 plenary 참조가 0건이다.
-    -- (telescope가 유일한 실사용처였고 함께 제거됨)
     ft = { "scala", "sbt", "java" },
     cmd = { "MetalsStart" },
     config = function()
@@ -70,7 +57,7 @@ return {
     end,
   },
 
-  -- Mason (저장소가 williamboman → mason-org 조직으로 이관됨)
+  -- Mason
   {
     "mason-org/mason.nvim",
     -- 아래 mason-lspconfig가 첫 파일을 연 뒤 dependency로 끌어올린다.
@@ -106,7 +93,13 @@ return {
   {
     "WhoIsSethDaniel/mason-tool-installer.nvim",
     dependencies = { "mason-org/mason.nvim" },
-    cmd = { "MasonToolsInstall", "MasonToolsUpdate", "MasonToolsClean" },
+    cmd = {
+      "MasonToolsInstall",
+      "MasonToolsInstallSync",
+      "MasonToolsUpdate",
+      "MasonToolsUpdateSync",
+      "MasonToolsClean",
+    },
     config = function()
       require("config.mason-tool-installer")
     end,
@@ -134,14 +127,7 @@ return {
   -- LSP 진행 상태 표시
   {
     "j-hui/fidget.nvim",
-    -- tag = "v1.2.0",
     event = "LspAttach",
-    -- 참고: 과거의 fidget.integration.nvim-tree 비활성화 핵은 최신 fidget에서
-    -- 해당 모듈이 제거되어 오히려 에러를 냈으므로 삭제함.
-    -- nvim-tree 회피는 notification.window.avoid 옵션이 담당한다.
-    config = function(_, opts)
-      require("fidget").setup(opts)
-    end,
     opts = {
       progress = {
         poll_rate = 0,
@@ -196,11 +182,7 @@ return {
       {
         "<leader>fmt",
         function()
-          -- lsp_fallback을 무조건 true로 넘기지 않는다.
-          -- :Format과 visual 포맷은 config/conform.lua의 should_lsp_fallback을 쓰며
-          -- java는 fallback을 끈다(google-java-format이 없으면 조용히 metals 포맷으로
-          -- 넘어가지 않고 실패해야 한다는 정책). 여기만 true였으면 같은 버퍼에서
-          -- 키와 명령의 동작이 갈린다.
+          -- :Format과 같은 포매터 정책을 적용한다. Java는 LSP 포맷을 쓰지 않는다.
           require("config.conform").format_buffer()
         end,
         mode = "n",
@@ -209,11 +191,7 @@ return {
       {
         "<leader>fmt",
         function()
-          -- 이전 코드는 range = { line("'<"), line("'>") } 평평한 배열을 넘겼는데
-          -- conform의 계약은 { start = {row,col}, ["end"] = {row,col} }이라
-          -- "attempt to index field 'start' (a nil value)"로 실패했다.
-          -- range 구성은 config/conform.lua가 담당한다 (conform 자체의 암시적
-          -- visual 감지는 마지막 행을 놓치므로 쓰지 않는다).
+          -- 마지막 행까지 포함한 범위는 config/conform.lua에서 계산한다.
           require("config.conform").format_visual()
         end,
         mode = "x", -- "v"는 select 모드(스니펫 placeholder)에도 걸린다

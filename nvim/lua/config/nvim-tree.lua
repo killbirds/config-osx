@@ -5,63 +5,15 @@ local function on_attach(bufnr)
     return { desc = "nvim-tree: " .. desc, buf = bufnr, noremap = true, silent = true, nowait = true }
   end
 
-  -- Default mappings. Feel free to modify or remove as you wish.
-  --
-  -- BEGIN_DEFAULT_ON_ATTACH
-  vim.keymap.set("n", "<C-]>", api.tree.change_root_to_node, opts("CD"))
-  vim.keymap.set("n", "<C-e>", api.node.open.replace_tree_buffer, opts("Open: In Place"))
-  vim.keymap.set("n", "<C-k>", api.node.show_info_popup, opts("Info"))
-  vim.keymap.set("n", "<C-t>", api.node.open.tab, opts("Open: New Tab"))
-  vim.keymap.set("n", "<C-v>", api.node.open.vertical, opts("Open: Vertical Split"))
-  vim.keymap.set("n", "<C-x>", api.node.open.horizontal, opts("Open: Horizontal Split"))
-  vim.keymap.set("n", "<BS>", api.node.navigate.parent_close, opts("Close Directory"))
-  vim.keymap.set("n", "<CR>", api.node.open.edit, opts("Open"))
-  vim.keymap.set("n", "<Tab>", api.node.open.preview, opts("Open Preview"))
-  vim.keymap.set("n", ">", api.node.navigate.sibling.next, opts("Next Sibling"))
-  vim.keymap.set("n", "<", api.node.navigate.sibling.prev, opts("Previous Sibling"))
-  vim.keymap.set("n", ".", api.node.run.cmd, opts("Run Command"))
-  vim.keymap.set("n", "-", api.tree.change_root_to_parent, opts("Up"))
-  vim.keymap.set("n", "a", api.fs.create, opts("Create"))
-  vim.keymap.set("n", "bmv", api.marks.bulk.move, opts("Move Bookmarked"))
-  vim.keymap.set("n", "B", api.filter.no_buffer.toggle, opts("Toggle No Buffer"))
-  vim.keymap.set("n", "c", api.fs.copy.node, opts("Copy"))
-  vim.keymap.set("n", "C", api.filter.git.clean.toggle, opts("Toggle Git Clean"))
-  vim.keymap.set("n", "[c", api.node.navigate.git.prev, opts("Prev Git"))
-  vim.keymap.set("n", "]c", api.node.navigate.git.next, opts("Next Git"))
-  vim.keymap.set("n", "d", api.fs.remove, opts("Delete"))
-  vim.keymap.set("n", "D", api.fs.trash, opts("Trash"))
-  vim.keymap.set("n", "E", api.tree.expand_all, opts("Expand All"))
-  vim.keymap.set("n", "e", api.fs.rename_basename, opts("Rename: Basename"))
-  vim.keymap.set("n", "]e", api.node.navigate.diagnostics.next, opts("Next Diagnostic"))
-  vim.keymap.set("n", "[e", api.node.navigate.diagnostics.prev, opts("Prev Diagnostic"))
-  vim.keymap.set("n", "F", api.filter.live.clear, opts("Clean Filter"))
-  vim.keymap.set("n", "f", api.filter.live.start, opts("Filter"))
-  vim.keymap.set("n", "g?", api.tree.toggle_help, opts("Help"))
-  vim.keymap.set("n", "gy", api.fs.copy.absolute_path, opts("Copy Absolute Path"))
-  vim.keymap.set("n", "H", api.filter.dotfiles.toggle, opts("Toggle Dotfiles"))
-  vim.keymap.set("n", "I", api.filter.git.ignored.toggle, opts("Toggle Git Ignore"))
-  vim.keymap.set("n", "J", api.node.navigate.sibling.last, opts("Last Sibling"))
-  vim.keymap.set("n", "K", api.node.navigate.sibling.first, opts("First Sibling"))
-  vim.keymap.set("n", "m", api.marks.toggle, opts("Toggle Bookmark"))
-  vim.keymap.set("n", "o", api.node.open.edit, opts("Open"))
-  vim.keymap.set("n", "O", api.node.open.no_window_picker, opts("Open: No Window Picker"))
-  vim.keymap.set("n", "p", api.fs.paste, opts("Paste"))
-  vim.keymap.set("n", "P", api.node.navigate.parent, opts("Parent Directory"))
-  vim.keymap.set("n", "q", api.tree.close, opts("Close"))
-  vim.keymap.set("n", "r", api.fs.rename, opts("Rename"))
-  vim.keymap.set("n", "R", api.tree.reload, opts("Refresh"))
-  vim.keymap.set("n", "s", api.node.run.system, opts("Run System"))
-  vim.keymap.set("n", "S", api.tree.search_node, opts("Search"))
-  vim.keymap.set("n", "U", api.filter.custom.toggle, opts("Toggle Hidden"))
-  vim.keymap.set("n", "W", api.tree.collapse_all, opts("Collapse"))
-  vim.keymap.set("n", "x", api.fs.cut, opts("Cut"))
-  vim.keymap.set("n", "y", api.fs.copy.filename, opts("Copy Name"))
-  vim.keymap.set("n", "Y", api.fs.copy.relative_path, opts("Copy Relative Path"))
-  vim.keymap.set("n", "<2-LeftMouse>", api.node.open.edit, opts("Open"))
-  vim.keymap.set("n", "<2-RightMouse>", api.tree.change_root_to_node, opts("CD"))
-  -- END_DEFAULT_ON_ATTACH
+  api.map.on_attach.default(bufnr)
+  -- 삭제는 기존처럼 일반 모드 d/D만 사용한다.
+  for _, lhs in ipairs({ "<Del>", "bd", "bt" }) do
+    pcall(vim.keymap.del, "n", lhs, { buf = bufnr })
+  end
+  for _, lhs in ipairs({ "<Del>", "d", "D" }) do
+    pcall(vim.keymap.del, "x", lhs, { buf = bufnr })
+  end
 
-  -- Custom mappings
   vim.keymap.set("n", "u", api.tree.change_root_to_parent, opts("Up"))
   vim.keymap.set("n", "<C-r>", api.tree.reload, opts("Refresh"))
 end
@@ -107,8 +59,9 @@ vim.api.nvim_create_autocmd("VimResized", {
 })
 
 require("nvim-tree").setup({
-  sort_by = "name",
-  update_cwd = false,
+  -- netrw는 시작 시 이미 꺼져 있다. 존재하지 않는 FileExplorer 그룹은 건드리지 않는다.
+  disable_netrw = true,
+  hijack_netrw = false,
   -- 끈 채로 둔다. 켜면 밖에서 만든 파일이 트리에 바로 나타나지만, 트리에 보이는 디렉토리마다
   -- 감시가 하나씩 붙고 이벤트 하나가 그 디렉토리의 `git status`를 따로 실행한다. 디렉토리끼리는
   -- 묶이지 않는다. 실측(파일 12,000개 레포, 디렉토리 200개가 보이는 트리): 감시 204개, 파일

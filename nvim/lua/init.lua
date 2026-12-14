@@ -1,13 +1,12 @@
--- init
-
--- mason이 설치한 LSP/린터/포매터를 mason.nvim 로드 전에도 찾을 수 있게 한다.
--- mason-lspconfig는 첫 파일을 연 뒤에 로드하는데,
--- 서버는 config/nvim-lspconfig.lua가 vim.lsp.enable로 먼저 시작하므로 PATH가 필요하다.
--- mason.setup()의 PATH="prepend"와 겹치지만 같은 경로라 무해하다.
+-- 첫 파일의 LSP가 Mason보다 먼저 시작되므로 여기서만 PATH를 설정한다.
 local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
-if not vim.env.PATH:find(mason_bin, 1, true) then
-  vim.env.PATH = mason_bin .. ":" .. vim.env.PATH
+local bins = { mason_bin }
+for _, dir in ipairs(vim.split(vim.env.PATH or "", ":", { plain = true })) do
+  if dir ~= mason_bin then
+    table.insert(bins, dir)
+  end
 end
+vim.env.PATH = table.concat(bins, ":")
 
 vim.opt.mouse = "a"
 vim.opt.number = true

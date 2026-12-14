@@ -34,8 +34,8 @@ vim.api.nvim_create_autocmd("LspAttach", {
     if not client then
       return
     end
-    keys.on_attach(client, args.buf)
     apply_server_specific_config(client)
+    keys.on_attach(client, args.buf)
   end,
 })
 

@@ -44,9 +44,6 @@ return {
       "Gbrowse",
     },
   },
-  -- (rbong/vim-flog 제거함. 명령 전용(:Flog/:Flogsplit/:Floggit)이고 키맵이 없는데
-  --  명령 히스토리 1000건과 검색 히스토리 어디에도 호출 흔적이 없었다.
-  --  git 로그 그래프가 다시 필요하면 되살릴 것)
   {
     "lewis6991/gitsigns.nvim",
     event = { "BufReadPre", "BufNewFile" },

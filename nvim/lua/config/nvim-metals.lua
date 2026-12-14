@@ -88,12 +88,18 @@ local function apply_metals_settings()
   }
 end
 
--- 에러 처리 핸들러 설정
--- 시스템 환경 확인 함수 (초기화 전에 직접 실행)
+-- 같은 환경에서 파일을 추가로 열 때마다 JVM을 실행하지 않는다.
+local checked_java
 local function check_system_requirements()
-  -- Java 버전 확인
-  local java_version = vim.fn.system("java -version 2>&1 | head -n 1")
-  local raw_version = java_version:match('version%s+"([^"]+)"')
+  local env = { vim.fn.exepath("java"), vim.env.JAVA_HOME or "", vim.fn.getcwd() }
+  if vim.deep_equal(checked_java, env) then
+    return true
+  end
+
+  local ok, proc = pcall(vim.system, { "java", "-version" }, { text = true })
+  local result = ok and proc:wait(5000) or nil
+  local output = result and result.code == 0 and ((result.stderr or "") .. (result.stdout or "")) or ""
+  local raw_version = output:match('version%s+"([^"]+)"')
   if raw_version == nil then
     vim.notify(
       "Java not found or unsupported version. Metals requires Java 11 or newer (Java 17 recommended). Set JAVA_HOME to a JDK.",
@@ -120,6 +126,7 @@ local function check_system_requirements()
     return false
   end
 
+  checked_java = env
   return true
 end
 
@@ -154,13 +161,7 @@ local function initialize_metals_lazy()
     return
   end
 
-  -- 먼저 시스템 요구사항 확인
   if not check_system_requirements() then
-    vim.notify(
-      "시스템 요구사항이 충족되지 않아 Metals 초기화를 중단합니다.",
-      vim.log.levels.ERROR,
-      { title = "Metals 초기화 오류" }
-    )
     return
   end
 
@@ -181,7 +182,7 @@ local function initialize_metals_lazy()
 end
 
 -- Metals 자동 시작 설정
-local function setup_auto_start()
+local function setup_auto_start(attach_current)
   vim.api.nvim_clear_autocmds({ group = nvim_metals_autostart_group })
 
   if not AUTO_START_METALS then
@@ -198,7 +199,8 @@ local function setup_auto_start()
     desc = "Initialize Metals for Scala/SBT/Java files",
   })
 
-  if vim.tbl_contains({ "scala", "sbt", "java" }, vim.bo.filetype) then
+  -- 처음 로드될 때는 lazy.nvim이 FileType을 다시 전달한다.
+  if attach_current and vim.tbl_contains({ "scala", "sbt", "java" }, vim.bo.filetype) then
     initialize_metals_lazy()
   end
 end
@@ -251,39 +253,8 @@ metals_config.handlers = {
   end,
 }
 
--- 자동 시작 설정 적용 (필요 시에만)
-setup_auto_start()
-
--- Metals 설치 확인 및 초기화
-vim.api.nvim_create_autocmd("VimEnter", {
-  group = nvim_metals_group,
-  callback = function()
-    local missing_tools = {}
-
-    -- Coursier 확인
-    if vim.fn.executable("coursier") == 0 then
-      table.insert(missing_tools, "coursier")
-    end
-
-    -- Java 확인
-    if vim.fn.executable("java") == 0 then
-      table.insert(missing_tools, "java")
-    end
-
-    -- 참고: bloop CLI 존재 검사는 제거함. Metals가 Bloop을 내장 관리하므로
-    -- 별도의 bloop 실행 파일은 필요하지 않다.
-
-    -- 누락된 도구가 있으면 경고
-    if #missing_tools > 0 then
-      vim.notify(
-        "Metals에 필요한 도구가 없습니다: " .. table.concat(missing_tools, ", "),
-        vim.log.levels.WARN,
-        { title = "Metals 환경 확인" }
-      )
-    end
-  end,
-  desc = "Check Metals dependencies",
-})
+-- cs 또는 coursier 설치 여부는 nvim-metals가 확인한다.
+setup_auto_start(false)
 
 -- 수동 Metals 시작 명령어
 vim.api.nvim_create_user_command("MetalsStart", function()
@@ -315,7 +286,7 @@ return {
       metals_config = vim.tbl_deep_extend("force", metals_config, opts)
     end
     apply_metals_settings()
-    setup_auto_start()
+    setup_auto_start(true)
     return metals_config
   end,
   -- 수동 초기화 함수

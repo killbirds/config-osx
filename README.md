@@ -7,7 +7,7 @@
 - [설치 전 준비사항](#설치-전-준비사항)
 - [설치 방법](#설치-방법)
 - [zsh 설정](#zsh-설정)
-- [Neovim 설정](#neovim-설정-012-기반)
+- [Neovim 설정](#neovim-설정-013-기반)
 - [주요 플러그인 사용법](#주요-플러그인-사용법)
 - [설정 커스터마이징](#설정-커스터마이징)
 - [iTerm2 설정](#iterm2-설정)
@@ -380,21 +380,25 @@ zsh -dfic 'zmodload zsh/zprof; source ~/.zshrc; zprof' | head -12
 
 ## Neovim 설정 (0.13 기반)
 
-### 주요 특징
+### 플러그인 구성
 
-- **Neovim 0.13 기반**: 최소 지원 버전을 0.13으로 두고 버전 분기 없이 최신 기능을 사용
-- **비동기 처리 최적화**: Treesitter, LSP, 진단 등 모든 주요 기능이 비동기로 처리
-- **향상된 LSP 통합**: 0.11의 새로운 LSP 기능과 기본 매핑 활용
-- **지능형 캐시 관리**: 대용량 파일과 프로젝트에 최적화된 메모리 관리
-- **성능 모니터링**: 선택적 성능 추적 및 최적화
+주석은 내장 `gc`와 `gcc`, 스니펫 전개는 `vim.snippet`을 사용합니다. 자동완성 메뉴는 blink.cmp가 담당합니다.
+
+| 용도 | 플러그인 | 설정 기준 |
+| --- | --- | --- |
+| 설치와 로드 | lazy.nvim | 명령, 키 입력, 파일 형식에 맞춰 로드하고 버전은 머신별로 관리합니다. |
+| 코드 편집 | nvim-autopairs, mini.surround, multicursor.nvim, vim-illuminate | 입력 중 괄호 닫기, 기존 코드 감싸기, 여러 위치 편집, 같은 단어 강조와 이동을 담당합니다. |
+| 자동완성 | blink.cmp, friendly-snippets, lazydev.nvim | Lua에서만 lazydev를 추가하고 Git 커밋 메시지에서는 버퍼 단어만 제안합니다. |
+| 언어 서버 | nvim-lspconfig, nvim-metals, fidget.nvim | 일반 서버는 `vim.lsp.enable()`로 한 번에 켭니다. Scala, sbt, Java에는 Metals를 붙이고 작업 진행 상황을 표시합니다. |
+| 개발 도구 설치 | mason.nvim, mason-lspconfig.nvim, mason-tool-installer.nvim | 지정한 언어 서버는 자동 설치하고 린터와 포매터는 수동 설치합니다. |
+| 구문 분석과 선택 | nvim-treesitter, nvim-treesitter-textobjects | 구문 강조와 함수, 클래스 등 코드 단위 선택에 사용합니다. |
+| 포맷과 진단 | conform.nvim, nvim-lint, trouble.nvim | 포맷과 린트를 분리하고 진단과 참조 결과는 목록으로 봅니다. |
+| 파일과 검색 | nvim-tree.lua, fzf-lua | 디렉터리는 트리로 열고 파일, 본문, 키맵, Git 이력은 검색으로 찾습니다. |
+| Git | gitsigns.nvim, vim-fugitive | 변경 단위 편집은 Gitsigns, 저장소 명령은 `:Git`을 사용합니다. |
+| 버퍼와 상태 표시 | bufferline.nvim, mini.bufremove, lualine.nvim | 창 배치를 유지하며 버퍼를 닫고 파일과 진단 상태를 표시합니다. |
+| 화면과 키 안내 | catppuccin, nvim-web-devicons, indent-blankline.nvim, which-key.nvim | 테마, 아이콘, 들여쓰기 표시, 단축키 안내를 담당합니다. |
 
 ### 핵심 기능 활용
-
-#### LSP 향상
-- 기본 LSP 매핑: `grn` (rename), `grr` (references), `gri` (implementation), `gO` (symbols), `gra` (code action)
-- 내장 자동완성 지원 (`vim.lsp.completion.enable()`)
-- 개선된 hover 문서화 (마크다운 하이라이팅 포함)
-- 새로운 LSP 구성 방식 (`vim.lsp.config()`, `vim.lsp.enable()`)
 
 #### 진단 개선 (중앙화된 설정)
 - **중앙화된 진단 설정**: `config/diagnostics.lua`에서 모든 진단 관련 설정을 통합 관리
@@ -407,18 +411,6 @@ zsh -dfic 'zmodload zsh/zprof; source ~/.zshrc; zprof' | head -12
 - 개선된 진단 정렬 및 필터링
 - 대용량 파일 자동 감지 및 진단 최적화
 - 통합된 키맵: `<leader>dt` (virtual text 토글), `<leader>dm` (모드 전환)
-
-#### UI/UX 개선
-- 새로운 기본 매핑들: quickfix (`[q`, `]q`), buffer (`[b`, `]b`), 빈 줄 추가 (`[<Space>`, `]<Space>`)
-- fuzzy 완성 지원
-- 개선된 터미널 기능 (reflow, OSC 52 클립보드, 커서 제어)
-- 향상된 윈도우 테두리 처리
-
-#### 성능 최적화
-- Treesitter 비동기 하이라이팅 및 접기
-- 강화된 쿼리 캐싱
-- 개선된 autocommand 처리 (flat vector 저장)
-- 메모리 효율적인 대용량 파일 처리
 
 ### 설정 구조
 
@@ -471,13 +463,13 @@ nvim/
    두었기 때문입니다(`nvim/lua/config/mason-tool-installer.lua` 주석 참고).
    실행하지 않으면 포맷과 린트가 아무 오류 없이 조용히 동작하지 않습니다.
 
-   진행 상황은 `:Mason`으로 확인할 수 있습니다.
+   진행 상황은 `:Mason`으로 확인합니다. 설치가 끝날 때까지 기다려야 하는 스크립트에서는 `:MasonToolsInstallSync`를 사용합니다.
 
    Python 도구(`ruff`, `pyright`)는 mason이 아니라 Homebrew로 설치합니다.
    ```bash
    brew install ruff pyright
    ```
-   mason이 자기 bin을 `PATH` 앞에 붙이므로, 예전에 mason으로 설치한 적이 있다면
+   `lua/init.lua`에서 Mason의 bin을 `PATH` 앞에 추가하므로, 예전에 mason으로 설치한 적이 있다면
    `:MasonUninstall ruff pyright`로 지워야 Homebrew 설치본이 쓰입니다.
 
 ### 환경 변수 옵션
@@ -524,23 +516,25 @@ export NVIM_PROFILE=1
 > Virtual lines 토글(`<leader>dl`)은 표시 중복 때문에 **비활성 상태**입니다.
 > `config/diagnostics.lua`에 주석으로 남아 있으니 필요하면 풀어서 쓰면 됩니다.
 
-### 성능 특징
-
-- **시작 시간**: lazy loading과 비동기 처리로 빠른 시작
-- **메모리 사용량**: 지능형 버퍼 관리로 메모리 효율성
-- **응답성**: 모든 주요 작업이 비동기로 처리되어 UI 차단 최소화
-- **대용량 파일 지원**: 5MB 이상 파일에 대한 특별 최적화
-
-### 호환성
-
-- **최소 버전**: Neovim 0.13.0
-- **권장 버전**: 최신 stable 버전
-
----
-
-이 설정은 Neovim 0.13을 최소 버전으로 두고, 버전 분기 없이 최신 기능을 그대로 활용하도록 구성되어 있습니다.
-
 ## 주요 플러그인 사용법
+
+### mini.surround로 기존 텍스트 감싸기
+
+`<leader>`는 스페이스입니다. 일반 모드의 `s`와 `S`는 내장 동작을 유지합니다.
+
+| 입력 | 결과 |
+| --- | --- |
+| `<Space>saiw)` | 커서가 놓인 단어 `hello`를 `(hello)`로 감쌉니다. |
+| `<Space>sr)]` | `(hello)`를 `[hello]`로 바꿉니다. |
+| `<Space>sd]` | `[hello]`에서 대괄호를 지웁니다. |
+| 영역 선택 후 `<Space>sa"` | 선택한 텍스트에 큰따옴표를 씌웁니다. |
+
+### 검색과 Git 변경 검토
+
+- `<Space>fk`로 키맵을 찾고 `<Space>fj`로 이전 점프 위치를 찾습니다.
+- `<Space>fc`로 현재 파일의 커밋 이력을 보고 `<Space>fs`로 변경된 파일을 찾습니다.
+- `[c`와 `]c`로 변경 사이를 이동합니다. `<Space>td`는 현재 변경을 본문에서, `<Space>hp`는 팝업에서 보여줍니다.
+- `<Space>hs`는 커서 아래 변경을 스테이징합니다. 해당 위치에 미스테이징 변경이 없으면 스테이징을 해제합니다. 마지막 스테이징을 취소하던 `<Space>hu` 매핑은 제거했습니다.
 
 ### multicursor.nvim (멀티 커서 편집)
 

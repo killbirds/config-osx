@@ -2,7 +2,20 @@ return {
   -- File Explorer
   {
     "nvim-tree/nvim-tree.lua",
-    cmd = { "NvimTreeOpen", "NvimTreeToggle", "NvimTreeFocus", "NvimTreeFindFile" },
+    cmd = {
+      "NvimTreeOpen",
+      "NvimTreeClose",
+      "NvimTreeToggle",
+      "NvimTreeFocus",
+      "NvimTreeRefresh",
+      "NvimTreeClipboard",
+      "NvimTreeFindFile",
+      "NvimTreeFindFileToggle",
+      "NvimTreeResize",
+      "NvimTreeCollapse",
+      "NvimTreeCollapseKeepBuffers",
+      "NvimTreeHiTest",
+    },
     keys = {
       { "<F2>", "<cmd>NvimTreeToggle<CR>", desc = "toggle nvim-tree" },
       {
@@ -22,11 +35,11 @@ return {
       {
         "<leader>tf",
         function()
-          local view = require("nvim-tree.view")
-          if view.is_visible() then
-            view.focus()
+          local tree = require("nvim-tree.api").tree
+          if tree.is_visible() then
+            tree.focus()
           else
-            require("nvim-tree.api").tree.open({ find_file = true })
+            tree.open({ find_file = true })
           end
         end,
         desc = "Focus or Open nvim-tree with current file",
@@ -97,7 +110,7 @@ return {
     end,
   },
 
-  -- Fuzzy finder (telescope 대체)
+  -- Fuzzy finder
   {
     "ibhagwan/fzf-lua",
     cmd = "FzfLua",
@@ -106,6 +119,9 @@ return {
       { "<leader>ff", "<cmd>FzfLua files<cr>", desc = "Find files" },
       { "<leader>fg", "<cmd>FzfLua live_grep<cr>", desc = "Live grep" },
       { "<leader>fb", "<cmd>FzfLua buffers<cr>", desc = "Find buffers" },
+      { "<leader>fk", "<cmd>FzfLua keymaps<cr>", desc = "Find keymaps" },
+      { "<leader>fj", "<cmd>FzfLua jumps<cr>", desc = "Jump list" },
+      { "<leader>fc", "<cmd>FzfLua git_bcommits<cr>", desc = "Git commits for current file" },
       { "<leader>fh", "<cmd>FzfLua helptags<cr>", desc = "Help tags" },
       { ",ag", "<cmd>FzfLua live_grep<cr>", desc = "Live grep" },
       { "<leader>fr", "<cmd>FzfLua resume<cr>", desc = "Resume last picker" },
@@ -127,10 +143,7 @@ return {
       {
         "<leader>ag",
         function()
-          -- 기존 telescope live_grep({ default_text = cword })과 같은 의미:
-          -- cword를 초기 쿼리로 넣지만 프롬프트를 고치면 rg를 다시 돌린다.
-          -- FzfLua grep_cword는 opts.search로 M.grep(비-live)을 부르므로
-          -- 최초 cword 결과 안에서 fuzzy filter만 되어 동작이 다르다.
+          -- 커서 아래 단어로 시작하고 쿼리를 수정할 때마다 rg를 다시 실행한다.
           require("fzf-lua").live_grep({ search = vim.fn.expand("<cword>") })
         end,
         desc = "Live grep word under cursor",

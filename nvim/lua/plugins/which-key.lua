@@ -11,6 +11,7 @@ return {
       { "<leader>h", group = "git hunk" },
       { "<leader>L", group = "LSP" },
       { "<leader>m", group = "multicursor" },
+      { "<leader>s", group = "surround", mode = { "n", "x" } },
       { "<leader>t", group = "toggle / terminal / tree" },
       { "<leader>x", group = "trouble" },
       { "<leader>z", group = "fold" },
@@ -18,8 +19,6 @@ return {
   },
   keys = {
     {
-      -- which-key 기본 키. Comment.nvim 블록 주석이 쓰고 있어 <leader>K로
-      -- 우회했었지만, 플러그인 제거로 <leader>?가 비어서 되돌렸다.
       "<leader>?",
       function()
         require("which-key").show({ global = false })
