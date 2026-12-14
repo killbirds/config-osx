@@ -21,8 +21,13 @@ end
 
 local function paint()
   local colors = require("catppuccin.palettes").get_palette()
-  vim.api.nvim_set_hl(0, "BentoBar", { bg = herdr.background() or colors.mantle })
+  local bar_bg = herdr.background() or colors.mantle
+  vim.api.nvim_set_hl(0, "BentoBar", { bg = bar_bg })
   vim.api.nvim_set_hl(0, "BentoCurrent", { fg = colors.lavender, bold = true })
+  -- 탐색기 위 칸은 탭 바와 같은 바탕에 제목만 쓰고, 탐색기의 세로 구분선을 탭 바 줄까지 잇는다.
+  local separator = vim.api.nvim_get_hl(0, { name = "NvimTreeWinSeparator", link = false })
+  vim.api.nvim_set_hl(0, "BentoSidebar", { fg = colors.blue, bg = bar_bg, bold = true })
+  vim.api.nvim_set_hl(0, "BentoSidebarSeparator", { fg = separator.fg, bg = bar_bg })
   api.refresh_menu()
 end
 
@@ -67,6 +72,64 @@ api.register_action("delete", {
 })
 api.set_default_action("open")
 
+-- 왼쪽 탐색기 위에는 버퍼 탭을 그리지 않는다(예전 bufferline의 offsets와 같은 모양).
+-- Bento는 오프셋 설정이 없다. 화면 너비(nvim_list_uis)로 페이지를 나눈 뒤 완성된 문자열을
+-- vim.o.tabline에 넣을 뿐이다. 그래서 bento.ui 모듈 하나만 직접 불러, 그 모듈이 보는 vim에서만
+-- 화면 너비를 사이드바만큼 줄이고 tabline 앞에 사이드바 자리를 붙인다. 전역 vim·vim.api는 그대로다.
+local sidebar_filetypes = { NvimTree = true }
+
+-- 현재 탭 맨 왼쪽 사이드바의 너비(세로 구분선 포함). 없으면 0.
+local function sidebar_width()
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if
+      sidebar_filetypes[vim.bo[vim.api.nvim_win_get_buf(win)].filetype]
+      and vim.api.nvim_win_get_config(win).relative == ""
+      and vim.api.nvim_win_get_position(win)[2] == 0
+    then
+      local width = vim.api.nvim_win_get_width(win)
+      return width < vim.o.columns and width + 1 or 0
+    end
+  end
+  return 0
+end
+
+do
+  local path = vim.api.nvim_get_runtime_file("lua/bento/ui.lua", false)[1]
+  local chunk = path and package.loaded["bento.ui"] == nil and loadfile(path)
+  if chunk then
+    local api_view = setmetatable({
+      nvim_list_uis = function()
+        local uis = vim.api.nvim_list_uis()
+        if uis[1] then
+          uis[1].width = uis[1].width - sidebar_width()
+        end
+        return uis
+      end,
+    }, { __index = vim.api })
+    local o_view = setmetatable({}, {
+      __index = function(_, name)
+        return vim.o[name]
+      end,
+      __newindex = function(_, name, value)
+        local width = name == "tabline" and value ~= "" and sidebar_width() or 0
+        if width > 0 then
+          local tree_width = width - 1
+          local title = (" File Explorer"):sub(1, tree_width)
+          value = ("%%#BentoSidebar#%s%s%%#BentoSidebarSeparator#%s"):format(
+            title,
+            (" "):rep(tree_width - #title),
+            vim.o.fillchars:match("vert:([^,]+)") or "│"
+          ) .. value
+        end
+        vim.o[name] = value
+      end,
+    })
+    local vim_view = setmetatable({ api = api_view, o = o_view }, { __index = vim })
+    setfenv(chunk, setmetatable({ vim = vim_view }, { __index = getfenv(1) }))
+    package.loaded["bento.ui"] = chunk("bento.ui")
+  end
+end
+
 -- 여기서부터 bento.ui가 로드된다.
 -- 페이지 키는 다른 매핑의 접두어가 아니어야 한다. `[`·`]`는 `]m`, `]c`, `]]` 등과 겹쳐서 누른 뒤
 -- timeoutlen만큼 기다리고, 그 안에 친 라벨 글자는 `]m` 같은 이동으로 실행된다.
@@ -105,6 +168,13 @@ end, 150)
 -- (수정 색은 현재 버퍼가 아닌 탭에만 보이므로 편집 중에는 다시 그릴 일이 없다.)
 -- BufDelete 도중에는 삭제 대상이 여전히 listed 상태일 수 있어 역시 미룬다.
 vim.api.nvim_create_autocmd({ "BufEnter", "BufDelete", "BufWritePost" }, {
+  group = group,
+  callback = vim.schedule_wrap(api.refresh_menu),
+})
+
+-- 탐색기를 열고 닫거나 너비를 바꾸면 탭 바의 사이드바 자리도 다시 잰다. 포커스가 그대로인
+-- 채로(:NvimTreeClose 등) 창만 바뀌면 BufEnter가 오지 않는다.
+vim.api.nvim_create_autocmd({ "WinNew", "WinClosed", "WinResized" }, {
   group = group,
   callback = vim.schedule_wrap(api.refresh_menu),
 })
