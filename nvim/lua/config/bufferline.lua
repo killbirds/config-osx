@@ -59,6 +59,15 @@ local function highlights(defaults)
   return hl
 end
 
+-- bufferline 4.9.1의 highlights.set은 0.15에서 사라질 vim.F.if_nil을 호출한다.
+-- 이 함수에만 대체 API를 제공한다. upstream이 vim.nonnil로 전환하면 제거한다.
+local set_highlight = require("bufferline.highlights").set
+if set_highlight then
+  local compat_f = setmetatable({ if_nil = vim.nonnil }, { __index = vim.F })
+  local compat_vim = setmetatable({ F = compat_f }, { __index = vim })
+  setfenv(set_highlight, setmetatable({ vim = compat_vim }, { __index = getfenv(set_highlight) }))
+end
+
 require("bufferline").setup({
   highlights = highlights,
   options = {
