@@ -48,7 +48,10 @@ treesitter.setup({
   install_dir = vim.fn.stdpath("data") .. "/site",
 })
 
-treesitter.install(parser_languages)
+-- 이미 설치된 파서는 바로 쓸 수 있다. 설치 목록과 의존성 확인은 시작 후에 한다.
+vim.schedule(function()
+  treesitter.install(parser_languages)
+end)
 
 local function get_buffer_language(bufnr)
   local filetype = vim.bo[bufnr].filetype

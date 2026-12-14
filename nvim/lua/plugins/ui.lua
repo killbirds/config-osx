@@ -43,9 +43,27 @@ return {
   -- 인덴트 가이드
   {
     "lukas-reineke/indent-blankline.nvim",
-    main = "ibl",
     event = { "BufReadPost", "BufNewFile" },
-    opts = {},
+    config = function()
+      local hooks = require("ibl.hooks")
+      -- 대용량 버퍼 등에서 끈 Treesitter를 범위 표시 때문에 다시 돌리지 않는다.
+      hooks.register(hooks.type.SCOPE_ACTIVE, function(buf)
+        return vim.b[buf].ts_highlight == true
+      end)
+
+      -- FileType 도중 line("w$")를 조회하면 Markdown의 conceal 처리가 동기 파싱을
+      -- 유발한다. +IBLToggle이 첫 호출부터 동작하도록 초기화는 하고 그리기만 미룬다.
+      local ibl = require("ibl")
+      local ready = false
+      hooks.register(hooks.type.ACTIVE, function()
+        return ready
+      end)
+      ibl.setup()
+      vim.schedule(function()
+        ready = true
+        ibl.refresh_all()
+      end)
+    end,
   },
 
   -- Trouble.nvim for diagnostics, references, etc.

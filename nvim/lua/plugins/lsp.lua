@@ -189,7 +189,8 @@ return {
   -- 린트 및 포맷팅
   {
     "stevearc/conform.nvim",
-    event = { "BufReadPre", "BufNewFile" },
+    -- 첫 저장 때 lazy.nvim이 새로 등록된 포매팅 autocmd에도 BufWritePre를 전달한다.
+    event = "BufWritePre",
     cmd = { "ConformInfo", "Format" },
     keys = {
       {

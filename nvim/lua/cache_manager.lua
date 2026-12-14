@@ -7,34 +7,34 @@ local M = {}
 local dir_cache = {}
 local dir_cache_cwd = ""
 
--- 무시할 디렉토리 패턴 목록 (0.11 확장)
-local ignore_patterns = {
-  "%.cache",
-  "%.git",
-  "node_modules",
-  "target",
-  "dist",
-  "%.svelte%-kit",
-  "%.next",
-  "build",
-  "out",
-  "coverage",
-  "%.yarn",
-  "%.pnpm",
-  -- 0.11 추가 패턴
-  "%.venv",
-  "%.env",
-  "venv",
-  "__pycache__",
-  "%.pytest_cache",
-  "%.mypy_cache",
-  "%.ruff_cache",
-  "%.nx",
-  "%.nuxt",
-  "%.output",
-  "%.turbo",
-  "%.vercel",
-  "%.netlify",
+-- 디렉토리마다 패턴 전체를 순회하지 않고 이름으로 한 번만 조회한다.
+-- .github나 layout처럼 이름 일부만 겹치는 디렉토리는 숨기지 않는다.
+local ignore_names = {
+  [".cache"] = true,
+  [".git"] = true,
+  node_modules = true,
+  target = true,
+  dist = true,
+  [".svelte-kit"] = true,
+  [".next"] = true,
+  build = true,
+  out = true,
+  coverage = true,
+  [".yarn"] = true,
+  [".pnpm"] = true,
+  [".venv"] = true,
+  [".env"] = true,
+  venv = true,
+  __pycache__ = true,
+  [".pytest_cache"] = true,
+  [".mypy_cache"] = true,
+  [".ruff_cache"] = true,
+  [".nx"] = true,
+  [".nuxt"] = true,
+  [".output"] = true,
+  [".turbo"] = true,
+  [".vercel"] = true,
+  [".netlify"] = true,
 }
 
 -- 0.11 향상된 디렉토리 스캔 (캐싱 지원)
@@ -55,28 +55,14 @@ function M.find_ignore_dirs(force_refresh)
   end
 
   local ignore_dirs = {}
-  local seen = {} -- 중복 방지
-
   while true do
-    local name, type = vim.uv.fs_scandir_next(handle)
+    local name, kind = vim.uv.fs_scandir_next(handle)
     if not name then
       break
     end
 
-    -- 디렉토리일 경우만 처리
-    if type == "directory" then
-      -- 이미 추가된 디렉토리는 건너뛰기
-      if not seen[name] then
-        for _, pattern in ipairs(ignore_patterns) do
-          -- 이름 전체가 일치해야 한다. 앵커가 없으면 routes/layout(out), .github(.git)처럼
-          -- 이름 일부만 겹치는 일반 디렉토리까지 wildignore에 들어가 어느 깊이에서든 숨겨진다.
-          if name:match("^" .. pattern .. "$") then
-            table.insert(ignore_dirs, name)
-            seen[name] = true
-            break
-          end
-        end
-      end
+    if kind == "directory" and ignore_names[name] then
+      table.insert(ignore_dirs, name)
     end
   end
 
@@ -93,51 +79,32 @@ end
 -- 세션이 길어지면 무관한 프로젝트의 패턴이 wildignore에 쌓였다.
 local added_patterns = {}
 
-local function remove_added_patterns()
-  for _, pattern in ipairs(added_patterns) do
-    -- 사용자가 같은 패턴을 직접 넣었을 수도 있으므로 remove 실패는 무시한다
-    pcall(function()
-      vim.opt.wildignore:remove(pattern)
-    end)
-  end
-  added_patterns = {}
-end
-
--- 0.11 최적화된 파일 시스템 설정
 function M.setup_fs_optimizations()
-  -- 이전 cwd에서 넣은 패턴을 먼저 걷어낸다
-  remove_added_patterns()
-
   local ignore_dirs = M.find_ignore_dirs()
+  if #ignore_dirs == 0 and not next(added_patterns) then
+    return ignore_dirs
+  end
 
-  -- 기존 wildignore 패턴에 추가 (중복 방지)
-  if #ignore_dirs > 0 then
-    local existing_patterns = {}
-    -- wildignore는 목록 옵션이라 get()이 string[]를 돌려준다. 0.13 주석은 모든 옵션 타입의
-    -- 합집합을 적어 두어서 lua_ls가 ipairs 인자를 문제 삼는다.
-    local current = vim.opt.wildignore:get() --[[@as string[] ]]
-    for _, pattern in ipairs(current) do
-      existing_patterns[pattern] = true
-    end
-
-    for _, dir in ipairs(ignore_dirs) do
-      local pattern1 = "**/" .. dir .. "/**"
-      local pattern2 = dir .. "/**"
-
-      -- 중복되지 않은 패턴만 추가 (우리가 넣은 것만 기억해 나중에 회수한다)
-      if not existing_patterns[pattern1] then
-        vim.opt.wildignore:append(pattern1)
-        existing_patterns[pattern1] = true
-        table.insert(added_patterns, pattern1)
-      end
-      if not existing_patterns[pattern2] then
-        vim.opt.wildignore:append(pattern2)
-        existing_patterns[pattern2] = true
-        table.insert(added_patterns, pattern2)
-      end
+  -- 이전 cwd에서 직접 추가한 패턴만 걷어내고 옵션을 한 번에 갱신한다.
+  local current = vim.opt.wildignore:get() --[[@as string[] ]]
+  local updated, existing = {}, {}
+  for _, pattern in ipairs(current) do
+    if not added_patterns[pattern] then
+      table.insert(updated, pattern)
+      existing[pattern] = true
     end
   end
 
+  added_patterns = {}
+  for _, dir in ipairs(ignore_dirs) do
+    for _, pattern in ipairs({ "**/" .. dir .. "/**", dir .. "/**" }) do
+      if not existing[pattern] then
+        table.insert(updated, pattern)
+        added_patterns[pattern] = true
+      end
+    end
+  end
+  vim.opt.wildignore = updated
   return ignore_dirs
 end
 

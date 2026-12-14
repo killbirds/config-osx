@@ -20,7 +20,7 @@ local M = {}
 -- 필드들이 전부 무의미한 중복이었던 것은 아니다.
 --
 -- 참고: blink은 plugin/blink-cmp.lua에서 vim.lsp.config("*", { capabilities = ... })를
--- 스스로 등록한다. 이 함수는 서버별 config와 nvim-metals(vim.lsp.config를 거치지 않음)를
+-- 스스로 등록한다. 이 함수는 서버 시작 전 blink 로드와 nvim-metals(vim.lsp.config를 거치지 않음)를
 -- 위해 남겨 둔다. vim.lsp.config()는 tbl_deep_extend로 병합되므로 이중 등록은 무해하다.
 ---@param override? lsp.ClientCapabilities blink 기본값 위에 덮어쓸 capability
 ---@return lsp.ClientCapabilities

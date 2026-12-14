@@ -32,16 +32,25 @@ return {
           NvimTreeGitDeleted = { fg = colors.red },
         }
       end,
-      -- auto_integrations가 기본 활성이라 설치된 플러그인은 자동 감지된다.
-      -- 여기에는 명시적으로 끄거나 옵션을 주는 항목만 남긴다.
+      -- 자동 감지는 lazy 외에 쓰지 않는 vim.pack까지 매번 로드한다.
+      -- 테마 연동이 필요한 플러그인을 추가할 때 이 목록도 갱신한다.
+      auto_integrations = false,
       integrations = {
-        notify = false,
-        neotree = false,
+        blink_cmp = { enabled = true },
+        fidget = true,
+        fzf = true,
+        gitsigns = true,
+        illuminate = { enabled = true },
         indent_blankline = {
           enabled = true,
           scope_color = "lavender",
           colored_indent_levels = false,
         },
+        lsp_trouble = true,
+        mason = true,
+        mini = { enabled = true },
+        nvimtree = true,
+        which_key = true,
       },
     },
     config = function(_, opts)

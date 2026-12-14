@@ -13,20 +13,17 @@ end
 
 -- Inlay Hints 토글 키맵(<leader>th)은 plugins/lsp.lua의 lazy keys에서 정의됨
 
--- 공통 옵션 설정 (on_attach는 사용하지 않고 LspAttach autocmd로 통일)
+-- completion 설정은 모든 서버가 상속하도록 한 곳에 등록한다.
+-- vim.lsp.config를 거치지 않는 Metals는 config/nvim-metals.lua에서 따로 지정한다.
+vim.lsp.config("*", {
+  capabilities = lsp_capabilities.default_capabilities(),
+})
+
 local default_opts = {
-  capabilities = lsp_capabilities.default_capabilities(), -- blink.cmp와의 통합
   flags = {
     debounce_text_changes = 150, -- 텍스트 변경 후 지연 시간 (ms)
   },
 }
-
--- servers 테이블을 거치지 않고 붙는 서버(nvim-metals가 띄우는 metals 등)에도
--- blink.cmp capabilities가 적용되도록 전역 기본값을 등록한다.
--- (nvim-metals가 띄우는 metals, mason-lspconfig의 allowlist로 활성되는 서버 모두 포함)
-vim.lsp.config("*", {
-  capabilities = lsp_capabilities.default_capabilities(),
-})
 
 -- 어떤 서버가 붙든 공통 키맵/버퍼 옵션이 적용되도록 보장한다.
 -- on_attach 대신 LspAttach autocmd 하나로 통일하여 중복 호출을 방지한다.
@@ -223,27 +220,34 @@ local servers = {
 
 -- LSP 초기화 함수
 local function setup_lsp_servers()
-  -- 모든 서버에 대해 설정 적용
+  local names = {}
+  local function report_error(server, err)
+    vim.notify(
+      string.format("LSP 서버 '%s' 설정 오류: %s", server, err),
+      vim.log.levels.ERROR,
+      { title = "LSP 설정 오류" }
+    )
+  end
+
   for server, config in pairs(servers) do
-    local merged_config = vim.tbl_deep_extend("force", default_opts, config)
-
-    -- 서버가 죽었을 때의 알림은 따로 달지 않는다. 0.13 런타임이 요청한 중지가 아닌 종료만
-    -- 로그 경로와 함께 WARN으로 알린다(lua/vim/lsp/client.lua, "Client ... quit with exit code").
-    -- 예전 on_exit 알림은 그 경고와 겹쳐 두 번 떴고, 우리가 멈춘 종료도 오류로 알렸다.
-
-    -- 서버 시작 시도
     local ok, err = pcall(function()
-      vim.lsp.config(server, merged_config)
-      vim.lsp.enable(server)
+      vim.lsp.config(server, vim.tbl_deep_extend("force", default_opts, config))
     end)
+    if ok then
+      table.insert(names, server)
+    else
+      report_error(server, err)
+    end
+  end
 
-    -- 설정 오류 처리
-    if not ok then
-      vim.notify(
-        string.format("LSP 서버 '%s' 설정 오류: %s", server, err),
-        vim.log.levels.ERROR,
-        { title = "LSP 설정 오류" }
-      )
+  -- VimEnter 이후에는 enable을 부를 때마다 열린 버퍼 전체의 FileType을 재검사한다.
+  -- 일괄 검증이 실패한 경우에만 개별로 켜서 나머지 서버는 정상 시작시킨다.
+  if not pcall(vim.lsp.enable, names) then
+    for _, name in ipairs(names) do
+      local ok, err = pcall(vim.lsp.enable, name)
+      if not ok then
+        report_error(name, err)
+      end
     end
   end
 end

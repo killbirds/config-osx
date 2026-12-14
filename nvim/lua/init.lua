@@ -1,7 +1,7 @@
 -- init
 
 -- mason이 설치한 LSP/린터/포매터를 mason.nvim 로드 전에도 찾을 수 있게 한다.
--- mason-lspconfig는 파일 열기 경로(BufReadPre)에서 빼고 VeryLazy에 로드하는데,
+-- mason-lspconfig는 첫 파일을 연 뒤에 로드하는데,
 -- 서버는 config/nvim-lspconfig.lua가 vim.lsp.enable로 먼저 시작하므로 PATH가 필요하다.
 -- mason.setup()의 PATH="prepend"와 겹치지만 같은 경로라 무해하다.
 local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
@@ -91,8 +91,9 @@ vim.opt.updatetime = 200 -- 스왑 파일 쓰기 및 CursorHold 이벤트 트리
 vim.opt.maxmempattern = 5000000 -- 패턴 매칭 메모리 제한 (단위 KB — 사실상 무제한으로 상향)
 vim.opt.ttimeoutlen = 5 -- 키 코드 대기 시간 단축 (빠른 응답)
 
--- LSP 성능 최적화
-vim.lsp.log.set_level("WARN") -- LSP 로그 레벨을 WARN으로 설정 (ERROR보다 약간 더 많은 정보)
+-- 빈 화면으로 시작할 때 로그 설정 때문에 LSP 클라이언트까지 로드하지 않는다.
+local lsp_log = require("vim.lsp.log")
+lsp_log.set_level("WARN")
 
 -- LSP 로그 파일이 과도하게 커지는 것을 방지 (시작 시 50MB 초과면 로테이션).
 -- truncate 대신 rename을 쓰는 이유: 실행 중인 다른 Neovim 인스턴스는 열어둔 fd로
@@ -100,7 +101,7 @@ vim.lsp.log.set_level("WARN") -- LSP 로그 레벨을 WARN으로 설정 (ERROR�
 -- 경로는 직접 짓지 않고 LSP 로그 모듈에 묻는다. 0.13에서 stdpath("log")가
 -- stdpath("state")/logs로 옮겨 가 로그가 state/logs/lsp.log에 쌓이는데, 예전처럼
 -- state/lsp.log를 보고 있으면 아무것도 로테이션하지 못한다.
-local lsp_log_path = vim.lsp.log.get_filename()
+local lsp_log_path = lsp_log.get_filename()
 local log_max_bytes = 50 * 1024 * 1024
 local log_stat = vim.uv.fs_stat(lsp_log_path)
 if log_stat and log_stat.size > log_max_bytes then

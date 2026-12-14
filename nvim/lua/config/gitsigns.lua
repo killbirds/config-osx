@@ -1,4 +1,4 @@
--- 사인 색은 catppuccin의 gitsigns 통합(auto_integrations)이 정한다.
+-- 사인 색은 plugins/theme.lua에서 켠 catppuccin의 gitsigns 통합이 정한다.
 -- 예전에는 Flat UI 색을 하드코딩하고 ColorScheme마다 다시 덮어써서 테마와 따로 놀았다.
 
 require("gitsigns").setup({
